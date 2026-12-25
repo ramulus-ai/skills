@@ -1,0 +1,4 @@
+interface:
+  display_name: "Excalidraw Repo Architecture"
+  short_description: "Draw editable architecture diagrams from source code"
+  default_prompt: "Use $excalidraw-repo-architecture to map this repository and trace a request through its runtime in editable Excalidraw diagrams."

@@ -1,0 +1,378 @@
+{
+  "project": "Ramulus",
+  "title": "Architecture and data flow",
+  "subtitle": "Follow a coding task from a client to the host, through an agent session and back.",
+  "revision": "e6a54f54",
+  "contents": "Inside the workbench",
+  "pages": [
+    {
+      "kind": "flow",
+      "title": "Where a coding task runs",
+      "summary": "A client asks the host to start work. The host drives a native agent session.",
+      "nodes": [
+        [
+          "laptop",
+          "Workbench",
+          "Desktop, mobile and web share a React interface. Drafts stay on the device."
+        ],
+        [
+          "envelope",
+          "Client SDK",
+          "Routes the command to the host that owns the workspace."
+        ],
+        [
+          "server",
+          "Host",
+          "Checks permissions and commits the turn. Then it starts the agent."
+        ],
+        [
+          "bot",
+          "Agent CLI",
+          "Runs on the workspace machine with its own session and model configuration."
+        ]
+      ],
+      "edges": [
+        [
+          "Send input",
+          "Update view"
+        ],
+        [
+          "HTTP command",
+          "Receipt and SSE"
+        ],
+        [
+          "Start turn",
+          "Agent events"
+        ]
+      ],
+      "note": "The CLI uses the same SDK. An accepted receipt confirms the host admitted the command. Later events tell the client how the turn ended.",
+      "sources": [
+        "ARCHITECTURE.md",
+        "packages/agents/README.md",
+        "apps/host/src/application/agents/runtime.ts",
+        "packages/client/src/host-client.ts"
+      ]
+    },
+    {
+      "kind": "cards",
+      "title": "How a conversation is organized",
+      "summary": "A project groups workspaces. Each conversation records its own turns.",
+      "cards": [
+        [
+          "folder",
+          "Project and workspace",
+          "A project groups directories. A workspace records the project ID, the host ID and the path on that host."
+        ],
+        [
+          "bot",
+          "Agent",
+          "An agent belongs to a workspace. It carries the executor, model and permission mode for a conversation."
+        ],
+        [
+          "envelope",
+          "Turn",
+          "Each turn has an agent ID, a position in the conversation and a status. A retry may start a new turn."
+        ],
+        [
+          "parcel",
+          "Item",
+          "The turn contains ordered items. These include user messages, tool calls, questions and agent replies."
+        ]
+      ],
+      "note": "A Git worktree gives a task its own checkout. A plain folder can also be a workspace.",
+      "sources": [
+        "packages/core/src/model.ts",
+        "packages/core/src/items.ts"
+      ]
+    },
+    {
+      "kind": "matrix",
+      "title": "Who owns which decision?",
+      "summary": "Each module makes specific decisions, from drafting to authorization.",
+      "columns": [
+        "Module",
+        "Responsibility",
+        "Boundary"
+      ],
+      "rows": [
+        [
+          "Core",
+          "Defines contracts and pure rules.",
+          "No storage or UI."
+        ],
+        [
+          "Workbench UI",
+          "Tracks drafts and renders the current view.",
+          "Reaches the host through the client."
+        ],
+        [
+          "Client SDK",
+          "Handles transport, event projections and receipts.",
+          "Cannot authorize writes."
+        ],
+        [
+          "Host",
+          "Checks access, commits changes and starts external work.",
+          "Owns host.db."
+        ],
+        [
+          "Agents",
+          "Translates native CLI protocols and events.",
+          "Keeps provider details in adapters."
+        ]
+      ],
+      "note": "The host composes trusted adapters. Core provides the shared language that clients and the host both use.",
+      "sources": [
+        "docs/en/architecture/layering.md",
+        "ARCHITECTURE.md",
+        "docs/en/architecture/agent-integration.md"
+      ]
+    },
+    {
+      "kind": "sequence",
+      "title": "Delegating to a second machine",
+      "summary": "The first host tracks the assignment. The peer runs the worker on its own checkout.",
+      "actors": [
+        "Coordinator",
+        "Host A",
+        "Host B",
+        "Worker"
+      ],
+      "steps": [
+        [
+          0,
+          1,
+          "Delegate the review"
+        ],
+        [
+          1,
+          2,
+          "Check dispatch access and capacity"
+        ],
+        [
+          1,
+          2,
+          "Send agent.create with a dispatch ID"
+        ],
+        [
+          2,
+          3,
+          "Start the review in the target workspace"
+        ],
+        [
+          2,
+          1,
+          "Return a receipt with the agent ID",
+          "event"
+        ],
+        [
+          3,
+          2,
+          "Submit the review report",
+          "event"
+        ],
+        [
+          2,
+          1,
+          "Forward state and reports",
+          "event"
+        ],
+        [
+          1,
+          0,
+          "Update the original assignment",
+          "event"
+        ]
+      ],
+      "note": "An example ordering. A fast worker may finish before the creation receipt arrives. The host reconciles the two observations.",
+      "sources": [
+        "apps/host/src/connections/peers.ts",
+        "apps/host/src/application/agents/orchestration.ts"
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "From a spec to a review",
+      "summary": "One feature can move through planning, implementation and independent verification.",
+      "nodes": [
+        [
+          "folder",
+          "Spec",
+          "Write acceptance criteria in Markdown."
+        ],
+        [
+          "laptop",
+          "Workspace",
+          "Choose a worktree and start an agent with the implementation task."
+        ],
+        [
+          "bot",
+          "Implementation",
+          "Change the code and collect test results."
+        ],
+        [
+          "envelope",
+          "Verification",
+          "A reviewer checks the evidence and records a verdict."
+        ]
+      ],
+      "edges": [
+        [
+          "Hand off"
+        ],
+        [
+          "Run task"
+        ],
+        [
+          "Send evidence",
+          "Report issues"
+        ]
+      ],
+      "note": "This is a sample workflow. A spec reviewer can record verification results while the host prevents source edits in the review scope.",
+      "sources": [
+        "docs/en/architecture/spec.md",
+        "apps/host/README.md"
+      ]
+    },
+    {
+      "kind": "cards",
+      "title": "What belongs to a personal companion?",
+      "summary": "Memory, tools, scheduled work and visible messages have different owners.",
+      "cards": [
+        [
+          "folder",
+          "Private memory",
+          "Each companion has its own Markdown index, topic files and archive. Other companions do not share this memory."
+        ],
+        [
+          "parcel",
+          "Library",
+          "A companion can bind reusable skills, connectors and MCP servers from the library."
+        ],
+        [
+          "server",
+          "Plans and triggers",
+          "Plans schedule recurring work. Companion triggers can react to files and events."
+        ],
+        [
+          "envelope",
+          "Published messages",
+          "A companion can report progress or a final answer. Background work must explicitly publish or remain silent."
+        ]
+      ],
+      "note": "A user can open an associated workbench session alongside the companion without duplicating the session.",
+      "sources": [
+        "ARCHITECTURE.md",
+        "apps/host/README.md"
+      ]
+    },
+    {
+      "kind": "sequence",
+      "title": "What happens after you press Send?",
+      "summary": "Trace agent.send for an idle agent. Dashed arrows show replies and events.",
+      "actors": [
+        "Client SDK",
+        "Host",
+        "SQLite",
+        "Agent CLI"
+      ],
+      "steps": [
+        [
+          0,
+          1,
+          "POST /api/commands with commandId"
+        ],
+        [
+          1,
+          2,
+          "Commit turn, user item, events and receipt"
+        ],
+        [
+          1,
+          0,
+          "Return an accepted receipt",
+          "event"
+        ],
+        [
+          1,
+          3,
+          "After commit, deliver the turn through the adapter"
+        ],
+        [
+          3,
+          1,
+          "Stream text and tool activity",
+          "event"
+        ],
+        [
+          1,
+          0,
+          "Send live deltas over SSE",
+          "event"
+        ],
+        [
+          1,
+          2,
+          "Save final items and turn status"
+        ],
+        [
+          1,
+          0,
+          "Publish durable updates",
+          "event"
+        ]
+      ],
+      "note": "The response and the agent launch both follow the commit. The client can see events before it receives the HTTP response.",
+      "sources": [
+        "apps/host/src/application/commands.ts",
+        "apps/host/src/application/agents/runtime.ts",
+        "packages/core/src/events.ts",
+        "packages/client/src/host-client.ts"
+      ]
+    },
+    {
+      "kind": "matrix",
+      "title": "Recovery after a disconnect",
+      "summary": "Command IDs and event cursors answer different recovery questions.",
+      "columns": [
+        "What went missing?",
+        "What to keep",
+        "How to recover"
+      ],
+      "rows": [
+        [
+          "Command response",
+          "Original host, authority and command ID",
+          "Look up the original receipt."
+        ],
+        [
+          "Stream connection",
+          "Last applied durable event sequence",
+          "Resume from that cursor."
+        ],
+        [
+          "Live text",
+          "The conversation and item identity",
+          "Merge the complete item when it arrives."
+        ],
+        [
+          "Valid cursor",
+          "Host and authorization context",
+          "On HTTP 410, refresh the snapshot and active conversations."
+        ],
+        [
+          "Native confirmation",
+          "The unresolved command and its payload",
+          "Check the external effect before considering a retry."
+        ]
+      ],
+      "note": "An explicit retry reuses the original ID and payload. An unknown outcome may mean that work already happened.",
+      "sources": [
+        "packages/client/README.md",
+        "apps/host/README.md",
+        "packages/client/src/store.ts",
+        "apps/host/src/application/commands.ts"
+      ]
+    }
+  ]
+}

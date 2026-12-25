@@ -1,0 +1,9 @@
+{
+  "name": "ramulus-skills",
+  "version": "1.0.0",
+  "description": "Optional agent skills from Ramulus for understanding and documenting software projects.",
+  "author": { "name": "Ramulus", "url": "https://github.com/ramulus-ai" },
+  "homepage": "https://github.com/ramulus-ai/skills",
+  "repository": "https://github.com/ramulus-ai/skills",
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "ramulus-ai",
+  "owner": {
+    "name": "Ramulus",
+    "url": "https://github.com/ramulus-ai"
+  },
+  "metadata": {
+    "description": "Optional agent skills from Ramulus for understanding and documenting software projects."
+  },
+  "plugins": [
+    {
+      "name": "ramulus-skills",
+      "source": "./",
+      "description": "Optional agent skills from Ramulus for understanding and documenting software projects."
+    }
+  ]
+}

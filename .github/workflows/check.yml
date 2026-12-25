@@ -1,0 +1,52 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - run: uv run scripts/catalog.py
+      - run: uv run --no-project --with pyyaml==6.0.3 python scripts/test_catalog.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Test a standalone install
+        env:
+          DO_NOT_TRACK: '1'
+          DISABLE_TELEMETRY: '1'
+        run: |
+          cd "$(mktemp -d)"
+          npx --yes --ignore-scripts skills@1.12.2 add "$GITHUB_WORKSPACE" -s '*' -a codex -a claude-code -y --copy
+          for skill in "$GITHUB_WORKSPACE"/skills/*; do
+            diff -r "$skill" ".agents/skills/$(basename "$skill")"
+            diff -r "$skill" ".claude/skills/$(basename "$skill")"
+          done
+  diagrams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Test the outline and scene builder
+        run: node --test tools/excalidraw-repo-architecture/test.mjs
+      - name: Install the renderer
+        run: npm ci --prefix tools/excalidraw-repo-architecture --ignore-scripts --no-audit --no-fund
+      - name: Round-trip the example in Chrome
+        run: bash scripts/render-smoke.sh
